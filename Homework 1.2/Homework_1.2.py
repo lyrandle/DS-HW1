@@ -4,6 +4,69 @@ import matplotlib.pyplot as plt
 import numpy as np
 import os
 
+## PART 1 ##
+
+# Raw data
+data = {
+    "Height_in": [65.8, 71.5, 69.4, 68.2, 67.8, 68.7, 69.8, 70.1, 67.9, 66.8],
+    "Weight_lb": [112, 136, 153, 142, 144, 123, 141, 136, 112, 120],
+    "Age_yr": [30, 19, 45, 22, 29, 50, 51, 23, 17, 39],
+    "Grip_kg": [30, 31, 29, 28, 24, 26, 22, 20, 19, 31],
+    "Frailty": ['N', 'N', 'N', 'Y', 'Y', 'N', 'Y', 'Y', 'N', 'N']
+}
+
+df_raw = pd.DataFrame(data)
+df_raw.to_csv("frailty_data.csv", index=False)
+
+# Load data
+df = pd.read_csv("frailty_data.csv")
+
+# Unit conversions
+df["Height_m"] = df["Height_in"] * 0.0254
+df["Weight_kg"] = df["Weight_lb"] * 0.45359237
+
+#bmi calculation
+df["BMI"] = (df["Weight_kg"] / (df["Height_m"] ** 2)).round(2)
+
+#age group cats
+def categorize_age(age):
+    if age < 30:
+        return "<30"
+    elif 30 <= age <= 45:
+        return "30-45"
+    elif 46 <= age <= 60:
+        return "46-60"
+    else:
+        return ">60"
+
+df["AgeGroup"] = df["Age_yr"].apply(categorize_age)
+
+#bi-encoding of frailty
+df["Frailty_binary"] = df["Frailty"].map({"Y": 1, "N": 0}).astype("int8")
+
+#one -hot encoding age
+agegroup_dummies = pd.get_dummies(df["AgeGroup"], prefix="AgeGroup")
+df = pd.concat([df, agegroup_dummies], axis=1)
+
+summary_stats = df[[
+    "Height_in", "Weight_lb", "Age_yr", "Grip_kg", "Height_m", "Weight_kg", "BMI"
+]].agg(["mean", "median", "std"])
+
+# Save summary to markdown
+with open("findings.md", "w") as f:
+    f.write("### Summary Statistics\n")
+    f.write(summary_stats.to_markdown())
+
+
+correlation = df["Grip_kg"].corr(df["Frailty_binary"])
+
+with open("findings.md", "a") as f:
+    f.write("\n\n### Correlation: Grip Strength vs. Frailty\n")
+    f.write(f"- Pearson correlation: **{correlation:.3f}**\n")
+
+
+## PART 2 ##
+
 #raw data > data frame
 df = pd.read_csv("Data file/StudentsPerformance.csv")
 
